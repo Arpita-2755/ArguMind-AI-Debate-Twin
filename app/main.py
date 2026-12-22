@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from app.routers import auth, debates
+from app.routers import auth, debates, profile
 from app.settings import API_PREFIX, CORS_ORIGINS, JWT_SECRET_IS_EPHEMERAL
 from db.database import engine
 from db.repositories.debate_repository import DebateRepository
@@ -57,6 +57,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(debates.router, prefix=API_PREFIX)
+    app.include_router(profile.router, prefix=API_PREFIX)
 
     @app.get("/health", tags=["health"])
     def health() -> dict:

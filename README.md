@@ -70,3 +70,55 @@ Switches in `.env`: `FACT_CHECK_ENABLED`, `OPPONENT_TOOLS_ENABLED`,
 Tests: `python -m tests.test_tool_calling` and
 `python -m tests.test_fact_check_and_tools` (offline, run in CI);
 `python -m tests.test_tools_live` (one real round, about 4-8 LLM requests).
+
+## API (FastAPI)
+
+```bash
+cp .env.example .env          # fill in keys, DATABASE_URL and JWT_SECRET_KEY
+alembic upgrade head          # create or update the schema
+uvicorn app.main:app --reload # http://127.0.0.1:8000/docs
+```
+
+A database created before migrations existed needs `alembic stamp 0001` once.
+
+| Method | Path | What it does |
+|---|---|---|
+| POST | `/api/v1/auth/register` | Create an account; returns a JWT |
+| POST | `/api/v1/auth/login` | OAuth2 password form (`username` = email) |
+| GET | `/api/v1/auth/me` | The signed-in user |
+| POST | `/api/v1/debates` | Start a debate (topic, side `for`/`against`, 1-5 rounds, options) → 202 |
+| GET | `/api/v1/debates` | Your debates, newest first |
+| GET | `/api/v1/debates/{id}` | Plan, rounds (arguments, fact check, evidence, tools), result |
+| POST | `/api/v1/debates/{id}/turns` | Send your argument for the current round → 202 |
+| POST | `/api/v1/debates/{id}/finish` | End early, or retry judging after a failure → 202 |
+| GET | `/api/v1/debates/{id}/events` | Live progress as server-sent events |
+| DELETE | `/api/v1/debates/{id}` | Delete a debate (memories it taught are kept) |
+| GET | `/api/v1/profile` | Reasoning profile and score history |
+| GET | `/api/v1/profile/memories` | What ArguMind remembers about how you reason |
+| GET | `/health` | Liveness and database check |
+
+**How a debate runs:** slow work (planning ~5 s, a turn ~20-70 s, judging
+~10-60 s) runs in background threads. Requests return 202 at once; the stage
+("Fact-checking your claims", "Opponent is replying", ...) is written to
+PostgreSQL and streamed by `/events`. The last round is judged automatically,
+then the reasoning profile is rebuilt.
+
+```
+preparing → awaiting_argument ⇄ processing_turn → finishing → completed
+    ↓                                                  ↓
+  failed                                          finish_failed (POST /finish retries)
+```
+
+- A failed turn (e.g. every LLM provider out of quota) saves nothing and puts
+  the debate back to `awaiting_argument` with an error; resend the argument.
+- Status changes are atomic, so a double-submitted turn runs once (the other
+  gets 409).
+- Jobs run inside the API process, so **run one server process**. Debates that
+  were running when it stopped are recovered at start-up.
+- `/events` needs the `Authorization` header: in a browser, use a fetch-based
+  SSE client instead of `EventSource`.
+- Limits: 20 debates per user per day (`MAX_DEBATES_PER_DAY`), 3,000 characters
+  per argument. Other users' debates return 404.
+
+Tests: `python -m tests.test_api_auth` and `python -m tests.test_api_debates`
+(fake LLM, real worker threads and PostgreSQL; both run in CI).

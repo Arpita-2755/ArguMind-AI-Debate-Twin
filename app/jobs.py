@@ -14,7 +14,7 @@ failed turn leaves the saved state untouched, so the user can resend.
 import traceback
 from concurrent.futures import Future, ThreadPoolExecutor
 
-from app import debate_runner
+from app import debate_runner, profile_service
 from app.debate_status import DebateStatus
 from app.settings import DEBATE_WORKERS
 from app.state_codec import decode_state, encode_state
@@ -124,12 +124,16 @@ def _finish_job(debate_id: str) -> None:
         )
         return
 
+    # Saved as completed first: the profile is built from completed
+    # debates, and a profile failure must not undo the debate.
     DebateRepository.save(
         debate_id,
         DebateStatus.COMPLETED,
         state_json=encode_state(state),
         winner=state.judge_result.winner if state.judge_result else None,
     )
+
+    profile_service.rebuild_profile(debate.user_id)
 
 
 def submit_prepare(debate_id: str, rounds: int) -> Future:

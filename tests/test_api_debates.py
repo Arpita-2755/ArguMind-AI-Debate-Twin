@@ -31,6 +31,7 @@ from schemas.debate_plan import DebatePlan
 from schemas.fact_check import ClaimCheck, FactCheckReport, Verdict
 from schemas.judge_result import JudgeResult
 from schemas.reasoning_fingerprint import ReasoningFingerprint
+from schemas.reasoning_profile import UserReasoningProfile
 from schemas.reflection import ReflectionResult
 from schemas.tool_calling import ToolResponse, ToolResult
 from services.embedding_service import EmbeddingService
@@ -52,6 +53,8 @@ class FakeDebateProvider(BaseLLMProvider):
         self.gate = threading.Event()
         self.gate.set()
         self.fail_opponent = False
+        self.fail_profile = False
+        self.profile_attempts = 0
 
     def generate(self, prompt):
         # A real outage takes down the Opponent's plain fallback too.
@@ -94,6 +97,24 @@ class FakeDebateProvider(BaseLLMProvider):
                 reasoning_strengths=["clear structure"],
                 reasoning_weaknesses=["rarely cites data"],
                 overall_reasoning_score=6.5, profile_summary="Analytical.",
+            )
+
+        if schema is UserReasoningProfile:
+            self.profile_attempts += 1
+            if self.fail_profile:
+                raise RuntimeError("All LLM providers failed.\nFake: profile down")
+            return UserReasoningProfile(
+                reasoning_style=["analytical"],
+                strongest_reasoning_patterns=["causal reasoning"],
+                weakest_reasoning_patterns=["empirical support"],
+                evidence_style="anecdotal", argument_style=["direct"],
+                common_assumptions=["automation is linear"],
+                fallacy_tendencies=["hasty generalisation"],
+                reasoning_strengths=["clear structure"],
+                reasoning_weaknesses=["rarely cites data"],
+                overall_reasoning_score=6.5,
+                debates_analyzed=99,  # wrong on purpose: the API corrects it
+                profile_summary="An analytical debater who under-uses data.",
             )
 
         raise AssertionError(f"Unexpected schema {schema.__name__}")
@@ -432,6 +453,90 @@ def test_validation_and_daily_limit(client):
         debates_router.MAX_DEBATES_PER_DAY = original
 
 
+def wait_profile(client, headers, timeout=10):
+
+    deadline = time.monotonic() + timeout
+
+    while time.monotonic() < deadline:
+
+        body = client.get("/api/v1/profile", headers=headers).json()
+
+        if body["debates_since_profile"] == 0:
+            return body
+
+        time.sleep(0.05)
+
+    raise AssertionError(f"Profile never caught up: {body}")
+
+
+def test_profile_and_memories(client, owner):
+
+    profile = wait_profile(client, owner)
+
+    assert profile["debates_completed"] == 1
+    assert profile["profile"]["profile_summary"].startswith("An analytical")
+    assert profile["profile"]["debates_analyzed"] == 1
+
+    point = profile["history"][0]
+    assert point["winner"] == "Opponent"
+    assert point["reasoning_score"] == 6.5
+    assert point["evidence_score"] == 6
+    assert point["rounds"] == 2
+
+    memories = client.get("/api/v1/profile/memories", headers=owner).json()
+    assert memories["total"] > 0
+    confidences = [m["confidence"] for m in memories["items"]]
+    assert confidences == sorted(confidences, reverse=True)
+
+    weaknesses = client.get(
+        "/api/v1/profile/memories?type=weakness", headers=owner
+    ).json()
+    assert weaknesses["total"] >= 1
+    assert all(m["memory_type"] == "weakness" for m in weaknesses["items"])
+    assert any("rarely cites data" in m["content"].lower() for m in weaknesses["items"])
+
+    assert client.get("/api/v1/profile/memories?type=nonsense", headers=owner).status_code == 422
+
+    newcomer = auth_header(register(client))
+    empty = client.get("/api/v1/profile", headers=newcomer).json()
+    assert empty == {
+        "debates_completed": 0, "profile": None,
+        "debates_since_profile": 0, "history": [],
+    }
+    assert client.get("/api/v1/profile/memories", headers=newcomer).json()["total"] == 0
+    assert client.get("/api/v1/profile").status_code == 401
+
+
+def test_profile_failure_keeps_debate(client):
+
+    owner = auth_header(register(client))
+    debate_id = create(client, owner, rounds=1)["id"]
+    wait_idle(client, owner, debate_id)
+
+    provider.fail_profile = True
+    attempts_before = provider.profile_attempts
+
+    try:
+        assert turn(client, owner, debate_id).status_code == 202
+        done = wait_idle(client, owner, debate_id)
+
+        # Wait until the failing rebuild has really run.
+        deadline = time.monotonic() + 10
+        while provider.profile_attempts == attempts_before:
+            assert time.monotonic() < deadline, "Profile rebuild never ran"
+            time.sleep(0.05)
+        time.sleep(0.1)
+    finally:
+        provider.fail_profile = False
+
+    assert done["status"] == "completed"
+
+    profile = client.get("/api/v1/profile", headers=owner).json()
+    assert profile["debates_completed"] == 1
+    assert profile["profile"] is None
+    assert profile["debates_since_profile"] == 1
+
+
 def test_restart_recovery(client):
 
     owner = register(client)
@@ -470,6 +575,12 @@ if __name__ == "__main__":
 
             test_ownership_and_auth(client, debate_id)
             print("✅ Other users get 404; no token gets 401")
+
+            test_profile_and_memories(client, owner)
+            print("✅ Profile rebuilt after the debate; history and memories endpoints")
+
+            test_profile_failure_keeps_debate(client)
+            print("✅ A failed profile rebuild doesn't undo the debate")
 
             owner, debate_id = test_failed_turn_can_be_resent(client)
             print("✅ Failed turn: friendly error, nothing half-saved, resend works")

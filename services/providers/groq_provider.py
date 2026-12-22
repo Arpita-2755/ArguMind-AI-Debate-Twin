@@ -2,7 +2,7 @@ import json
 from typing import Type
 
 from groq import Groq
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from config.groq import GROQ_API_KEY, GROQ_MODEL
 from services.providers.base import BaseLLMProvider
@@ -111,29 +111,50 @@ class GroqProvider(BaseLLMProvider):
             json_schema
         )
 
-        response = self.client.chat.completions.create(
-            model=GROQ_MODEL,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
+        try:
+
+            response = self.client.chat.completions.create(
+                model=GROQ_MODEL,
+                messages=[
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                response_format={
+                    "type": "json_schema",
+                    "json_schema": {
+                        "name": schema.__name__,
+                        "strict": True,
+                        "schema": json_schema
+                    }
                 }
-            ],
-            response_format={
-                "type": "json_schema",
-                "json_schema": {
-                    "name": schema.__name__,
-                    "strict": True,
-                    "schema": json_schema
-                }
-            }
-        )
+            )
+
+        except Exception as error:
+
+            # Without this, a Groq rate limit looked like a bug to the
+            # router, which re-raised instead of falling back.
+            translated_error = self._translate_error(
+                error
+            )
+
+            if translated_error is error:
+                raise
+
+            raise translated_error from error
 
         text = response.choices[0].message.content
 
-        data = json.loads(text)
+        try:
 
-        return schema.model_validate(data)
+            return schema.model_validate(json.loads(text or ""))
+
+        except (json.JSONDecodeError, ValidationError) as error:
+
+            raise LLMResponseError(
+                f"Groq returned invalid {schema.__name__} JSON: {error}"
+            ) from error
 
     def generate_with_tools(
         self,

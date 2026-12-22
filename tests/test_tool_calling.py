@@ -460,6 +460,37 @@ def test_bad_generations_fall_back():
 
         assert type(GroqProvider._translate_error(error)) is expected, code
 
+    # generate_structured used to leak raw Groq errors, so the router
+    # re-raised a rate limit instead of falling back.
+    from groq import RateLimitError
+    from schemas.judge_result import JudgeResult
+    from services.llm_errors import LLMRateLimitError
+
+    def groq_with(create):
+        provider = object.__new__(GroqProvider)  # no API key needed
+        provider.client = SimpleNamespace(
+            chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+        )
+        return provider
+
+    def rate_limited(**kwargs):
+        raise RateLimitError(
+            "Rate limit reached",
+            response=httpx.Response(429, request=httpx.Request("POST", "https://x")),
+            body=None,
+        )
+
+    def bad_json(**kwargs):
+        return SimpleNamespace(choices=[SimpleNamespace(
+            message=SimpleNamespace(content="{not json"))])
+
+    for create, expected in ((rate_limited, LLMRateLimitError), (bad_json, LLMResponseError)):
+        try:
+            groq_with(create).generate_structured("p", JudgeResult)
+        except expected:
+            continue
+        raise AssertionError(f"Expected {expected.__name__}")
+
 
 def test_debate_tool_set():
 
