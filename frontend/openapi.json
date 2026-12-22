@@ -1,0 +1,1929 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ArguMind API",
+    "description": "Debate an AI opponent that fact-checks your claims, argues from evidence, and learns how you reason.",
+    "version": "0.4.0"
+  },
+  "paths": {
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Register",
+        "description": "Create an account and return a token, so the user is signed in.",
+        "operationId": "register_api_v1_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login",
+        "description": "OAuth2 password form: `username` is the email address.",
+        "operationId": "login_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_login_api_v1_auth_login_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Me",
+        "operationId": "me_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/debates": {
+      "post": {
+        "tags": [
+          "debates"
+        ],
+        "summary": "Create Debate",
+        "description": "Start a debate. Planning runs in the background: follow\nGET /debates/{id}/events (or poll GET /debates/{id}) until the status\nis `awaiting_argument`.",
+        "operationId": "create_debate_api_v1_debates_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDebateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "debates"
+        ],
+        "summary": "List Debates",
+        "operationId": "list_debates_api_v1_debates_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/debates/{debate_id}": {
+      "get": {
+        "tags": [
+          "debates"
+        ],
+        "summary": "Get Debate",
+        "operationId": "get_debate_api_v1_debates__debate_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "debate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Debate Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "debates"
+        ],
+        "summary": "Delete Debate",
+        "description": "Delete a debate. Memories it already taught ArguMind are kept.",
+        "operationId": "delete_debate_api_v1_debates__debate_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "debate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Debate Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/debates/{debate_id}/turns": {
+      "post": {
+        "tags": [
+          "debates"
+        ],
+        "summary": "Submit Turn",
+        "description": "Send your argument for the current round. The fact check, evidence\nand the Opponent's reply run in the background. After the last round\nthe debate is judged automatically.",
+        "operationId": "submit_turn_api_v1_debates__debate_id__turns_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "debate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Debate Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TurnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/debates/{debate_id}/finish": {
+      "post": {
+        "tags": [
+          "debates"
+        ],
+        "summary": "Finish Debate",
+        "description": "End the debate before its last round (at least one round played),\nor retry judging after `finish_failed`.",
+        "operationId": "finish_debate_api_v1_debates__debate_id__finish_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "debate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Debate Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebateDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/debates/{debate_id}/events": {
+      "get": {
+        "tags": [
+          "debates"
+        ],
+        "summary": "Debate Events",
+        "description": "Server-sent events while a job runs: a `progress` event on every\nstatus or stage change, then one `done` event when nothing is running.\nNeeds the Authorization header, so in a browser use a fetch-based SSE\nclient rather than EventSource.",
+        "operationId": "debate_events_api_v1_debates__debate_id__events_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "debate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Debate Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profile": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Get Profile",
+        "description": "Your reasoning profile and score history. No LLM call.",
+        "operationId": "get_profile_api_v1_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/profile/memories": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Get Memories",
+        "description": "What ArguMind remembers about how you reason, most confident first.",
+        "operationId": "get_memories_api_v1_profile_memories_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MemoryType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "name": "include_deprecated",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Deprecated"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoriesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "description": "Liveness plus a database round trip.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Body_login_api_v1_auth_login_post": {
+        "properties": {
+          "grant_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^password$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Type"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "title": "Password"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": ""
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "Body_login_api_v1_auth_login_post"
+      },
+      "ClaimCheck": {
+        "properties": {
+          "claim": {
+            "type": "string",
+            "title": "Claim",
+            "description": "The factual claim, quoted or paraphrased."
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation",
+            "description": "One or two sentences: what the sources say."
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "URLs or source titles taken from tool results."
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim",
+          "verdict",
+          "explanation"
+        ],
+        "title": "ClaimCheck"
+      },
+      "CreateDebateRequest": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 5,
+            "title": "Topic"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side",
+            "description": "The side the user argues; the AI takes the other."
+          },
+          "rounds": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rounds",
+            "default": 3
+          },
+          "options": {
+            "$ref": "#/components/schemas/DebateOptions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "side"
+        ],
+        "title": "CreateDebateRequest"
+      },
+      "DebateDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "user_stance": {
+            "type": "string",
+            "title": "User Stance"
+          },
+          "ai_stance": {
+            "type": "string",
+            "title": "Ai Stance"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DebateStatus"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "current_round": {
+            "type": "integer",
+            "title": "Current Round"
+          },
+          "total_rounds": {
+            "type": "integer",
+            "title": "Total Rounds"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DebatePlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rounds": {
+            "items": {
+              "$ref": "#/components/schemas/RoundOut"
+            },
+            "type": "array",
+            "title": "Rounds"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DebateResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_submit_turn": {
+            "type": "boolean",
+            "title": "Can Submit Turn"
+          },
+          "can_finish": {
+            "type": "boolean",
+            "title": "Can Finish"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "topic",
+          "user_stance",
+          "ai_stance",
+          "status",
+          "stage",
+          "error",
+          "current_round",
+          "total_rounds",
+          "winner",
+          "created_at",
+          "updated_at",
+          "plan",
+          "rounds",
+          "result",
+          "can_submit_turn",
+          "can_finish"
+        ],
+        "title": "DebateDetail"
+      },
+      "DebateList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DebateSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "DebateList"
+      },
+      "DebateOptions": {
+        "properties": {
+          "fact_check": {
+            "type": "boolean",
+            "title": "Fact Check",
+            "default": true
+          },
+          "opponent_tools": {
+            "type": "boolean",
+            "title": "Opponent Tools",
+            "default": true
+          },
+          "web_search": {
+            "type": "boolean",
+            "title": "Web Search",
+            "default": true
+          },
+          "wikipedia": {
+            "type": "boolean",
+            "title": "Wikipedia",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "DebateOptions",
+        "description": "Per-debate switches (each also has a server-wide switch)."
+      },
+      "DebatePlan": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty"
+          },
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "ai_position": {
+            "type": "string",
+            "title": "Ai Position"
+          },
+          "rounds": {
+            "type": "integer",
+            "title": "Rounds",
+            "default": 5
+          },
+          "opening_speaker": {
+            "type": "string",
+            "title": "Opening Speaker",
+            "default": "User"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "category",
+          "difficulty",
+          "strategy",
+          "ai_position"
+        ],
+        "title": "DebatePlan"
+      },
+      "DebateResult": {
+        "properties": {
+          "judge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JudgeResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reflection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReflectionResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReasoningFingerprint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "memories_updated": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memories Updated"
+          }
+        },
+        "type": "object",
+        "title": "DebateResult"
+      },
+      "DebateStatus": {
+        "type": "string",
+        "enum": [
+          "preparing",
+          "awaiting_argument",
+          "processing_turn",
+          "finishing",
+          "completed",
+          "finish_failed",
+          "failed"
+        ],
+        "title": "DebateStatus",
+        "description": "PREPARING ---------> AWAITING_ARGUMENT <------------+\n   |  (memory, plan)      |  POST /turns             | turn failed:\n   v                      v                          | back, with error\n FAILED            PROCESSING_TURN -----------------+\n                          |  last round, or POST /finish\n                          v\n                      FINISHING ----> FINISH_FAILED (POST /finish retries)\n                          |\n                          v\n                      COMPLETED"
+      },
+      "DebateSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "user_stance": {
+            "type": "string",
+            "title": "User Stance"
+          },
+          "ai_stance": {
+            "type": "string",
+            "title": "Ai Stance"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DebateStatus"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "current_round": {
+            "type": "integer",
+            "title": "Current Round"
+          },
+          "total_rounds": {
+            "type": "integer",
+            "title": "Total Rounds"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "topic",
+          "user_stance",
+          "ai_stance",
+          "status",
+          "stage",
+          "error",
+          "current_round",
+          "total_rounds",
+          "winner",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DebateSummary"
+      },
+      "FactCheckReport": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "FactCheckReport"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HistoryPoint": {
+        "properties": {
+          "debate_id": {
+            "type": "string",
+            "title": "Debate Id"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date"
+          },
+          "rounds": {
+            "type": "integer",
+            "title": "Rounds"
+          },
+          "winner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner"
+          },
+          "reasoning_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoning Score"
+          },
+          "logic_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logic Score"
+          },
+          "evidence_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Score"
+          },
+          "clarity_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarity Score"
+          },
+          "persuasion_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persuasion Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "debate_id",
+          "topic",
+          "date",
+          "rounds",
+          "winner",
+          "reasoning_score",
+          "logic_score",
+          "evidence_score",
+          "clarity_score",
+          "persuasion_score"
+        ],
+        "title": "HistoryPoint"
+      },
+      "JudgeResult": {
+        "properties": {
+          "winner": {
+            "type": "string",
+            "title": "Winner"
+          },
+          "logic_score": {
+            "type": "number",
+            "title": "Logic Score"
+          },
+          "evidence_score": {
+            "type": "number",
+            "title": "Evidence Score"
+          },
+          "clarity_score": {
+            "type": "number",
+            "title": "Clarity Score"
+          },
+          "persuasion_score": {
+            "type": "number",
+            "title": "Persuasion Score"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Strengths"
+          },
+          "weaknesses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Weaknesses"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "winner",
+          "logic_score",
+          "evidence_score",
+          "clarity_score",
+          "persuasion_score",
+          "strengths",
+          "weaknesses",
+          "summary"
+        ],
+        "title": "JudgeResult"
+      },
+      "MemoriesOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReasoningMemory"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "MemoriesOut"
+      },
+      "MemoryStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "deprecated"
+        ],
+        "title": "MemoryStatus"
+      },
+      "MemoryType": {
+        "type": "string",
+        "enum": [
+          "strength",
+          "weakness",
+          "reasoning_pattern",
+          "evidence_habit",
+          "assumption",
+          "fallacy_tendency",
+          "preference"
+        ],
+        "title": "MemoryType"
+      },
+      "ProfileOut": {
+        "properties": {
+          "debates_completed": {
+            "type": "integer",
+            "title": "Debates Completed"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserReasoningProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "debates_since_profile": {
+            "type": "integer",
+            "title": "Debates Since Profile"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryPoint"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "debates_completed",
+          "profile",
+          "debates_since_profile",
+          "history"
+        ],
+        "title": "ProfileOut"
+      },
+      "ReasoningFingerprint": {
+        "properties": {
+          "reasoning_style": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasoning Style"
+          },
+          "strongest_reasoning_patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Strongest Reasoning Patterns"
+          },
+          "weakest_reasoning_patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Weakest Reasoning Patterns"
+          },
+          "evidence_style": {
+            "type": "string",
+            "title": "Evidence Style"
+          },
+          "argument_style": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Argument Style"
+          },
+          "common_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Common Assumptions"
+          },
+          "fallacy_tendencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fallacy Tendencies"
+          },
+          "reasoning_strengths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasoning Strengths"
+          },
+          "reasoning_weaknesses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasoning Weaknesses"
+          },
+          "overall_reasoning_score": {
+            "type": "number",
+            "title": "Overall Reasoning Score"
+          },
+          "profile_summary": {
+            "type": "string",
+            "title": "Profile Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reasoning_style",
+          "strongest_reasoning_patterns",
+          "weakest_reasoning_patterns",
+          "evidence_style",
+          "argument_style",
+          "common_assumptions",
+          "fallacy_tendencies",
+          "reasoning_strengths",
+          "reasoning_weaknesses",
+          "overall_reasoning_score",
+          "profile_summary"
+        ],
+        "title": "ReasoningFingerprint"
+      },
+      "ReasoningMemory": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "memory_type": {
+            "$ref": "#/components/schemas/MemoryType"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "source_debate_id": {
+            "type": "string",
+            "title": "Source Debate Id"
+          },
+          "source_debate_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Source Debate Count"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MemoryStatus",
+            "default": "active"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "user_id",
+          "memory_type",
+          "content",
+          "confidence",
+          "source_debate_id",
+          "source_debate_count",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ReasoningMemory"
+      },
+      "ReflectionResult": {
+        "properties": {
+          "reasoning_patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasoning Patterns"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Strengths"
+          },
+          "weaknesses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Weaknesses"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions"
+          },
+          "fallacies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fallacies"
+          },
+          "evidence_usage": {
+            "type": "string",
+            "title": "Evidence Usage"
+          },
+          "overall_reasoning_quality": {
+            "type": "number",
+            "title": "Overall Reasoning Quality"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reasoning_patterns",
+          "strengths",
+          "weaknesses",
+          "assumptions",
+          "fallacies",
+          "evidence_usage",
+          "overall_reasoning_quality",
+          "summary"
+        ],
+        "title": "ReflectionResult"
+      },
+      "RegisterRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Password"
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "display_name"
+        ],
+        "title": "RegisterRequest"
+      },
+      "RoundOut": {
+        "properties": {
+          "round_number": {
+            "type": "integer",
+            "title": "Round Number"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "user_argument": {
+            "type": "string",
+            "title": "User Argument"
+          },
+          "opponent_argument": {
+            "type": "string",
+            "title": "Opponent Argument"
+          },
+          "fact_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactCheckReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence Sources"
+          },
+          "tools_used": {
+            "items": {
+              "$ref": "#/components/schemas/ToolUse"
+            },
+            "type": "array",
+            "title": "Tools Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "round_number",
+          "phase",
+          "user_argument",
+          "opponent_argument"
+        ],
+        "title": "RoundOut"
+      },
+      "Side": {
+        "type": "string",
+        "enum": [
+          "for",
+          "against"
+        ],
+        "title": "Side"
+      },
+      "TokenResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in",
+          "user"
+        ],
+        "title": "TokenResponse"
+      },
+      "ToolUse": {
+        "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent"
+          },
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name"
+          },
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "result_preview": {
+            "type": "string",
+            "title": "Result Preview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent",
+          "tool_name",
+          "arguments",
+          "ok",
+          "duration_ms",
+          "result_preview"
+        ],
+        "title": "ToolUse"
+      },
+      "TurnRequest": {
+        "properties": {
+          "argument": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 1,
+            "title": "Argument"
+          }
+        },
+        "type": "object",
+        "required": [
+          "argument"
+        ],
+        "title": "TurnRequest"
+      },
+      "UserOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "display_name",
+          "created_at"
+        ],
+        "title": "UserOut"
+      },
+      "UserReasoningProfile": {
+        "properties": {
+          "reasoning_style": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasoning Style"
+          },
+          "strongest_reasoning_patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Strongest Reasoning Patterns"
+          },
+          "weakest_reasoning_patterns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Weakest Reasoning Patterns"
+          },
+          "evidence_style": {
+            "type": "string",
+            "title": "Evidence Style"
+          },
+          "argument_style": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Argument Style"
+          },
+          "common_assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Common Assumptions"
+          },
+          "fallacy_tendencies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fallacy Tendencies"
+          },
+          "reasoning_strengths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasoning Strengths"
+          },
+          "reasoning_weaknesses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasoning Weaknesses"
+          },
+          "overall_reasoning_score": {
+            "type": "number",
+            "title": "Overall Reasoning Score"
+          },
+          "debates_analyzed": {
+            "type": "integer",
+            "title": "Debates Analyzed"
+          },
+          "profile_summary": {
+            "type": "string",
+            "title": "Profile Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reasoning_style",
+          "strongest_reasoning_patterns",
+          "weakest_reasoning_patterns",
+          "evidence_style",
+          "argument_style",
+          "common_assumptions",
+          "fallacy_tendencies",
+          "reasoning_strengths",
+          "reasoning_weaknesses",
+          "overall_reasoning_score",
+          "debates_analyzed",
+          "profile_summary"
+        ],
+        "title": "UserReasoningProfile"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Verdict": {
+        "type": "string",
+        "enum": [
+          "supported",
+          "contradicted",
+          "misleading",
+          "unverified"
+        ],
+        "title": "Verdict"
+      }
+    },
+    "securitySchemes": {
+      "OAuth2PasswordBearer": {
+        "type": "oauth2",
+        "flows": {
+          "password": {
+            "scopes": {},
+            "tokenUrl": "/api/v1/auth/login"
+          }
+        }
+      }
+    }
+  }
+}

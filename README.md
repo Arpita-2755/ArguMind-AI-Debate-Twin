@@ -122,3 +122,17 @@ preparing → awaiting_argument ⇄ processing_turn → finishing → completed
 
 Tests: `python -m tests.test_api_auth` and `python -m tests.test_api_debates`
 (fake LLM, real worker threads and PostgreSQL; both run in CI).
+
+## Frontend (React)
+
+A Vite + React + TypeScript app in [`frontend/`](frontend/README.md): sign in, start a
+debate, watch each turn's progress live, read fact checks and cited evidence, and see
+your reasoning profile change over time.
+
+```bash
+uvicorn app.main:app              # API on :8000 (or: python -m scripts.dev_fake_api)
+cd frontend && npm install && npm run dev   # http://localhost:5173
+```
+
+`python -m scripts.dev_fake_api` runs the real API with a scripted AI, so the UI can be
+developed without LLM quota or network access.
