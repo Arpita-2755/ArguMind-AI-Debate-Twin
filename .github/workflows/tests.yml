@@ -78,3 +78,9 @@ jobs:
           DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/argumind
         run: |
           python -m tests.test_api_auth
+
+      - name: Run debate API tests (fake LLM, real worker threads)
+        env:
+          DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/argumind
+        run: |
+          python -m tests.test_api_debates

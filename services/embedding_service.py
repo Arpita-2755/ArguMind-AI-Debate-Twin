@@ -1,3 +1,4 @@
+import threading
 from abc import ABC, abstractmethod
 
 import numpy as np
@@ -65,11 +66,16 @@ class EmbeddingService:
 
     _embedder: BaseEmbedder | None = None
 
+    # API jobs run in threads; load the model once, not once per thread.
+    _lock = threading.Lock()
+
     @classmethod
     def get_embedder(cls) -> BaseEmbedder:
 
         if cls._embedder is None:
-            cls._embedder = FastEmbedEmbedder()
+            with cls._lock:
+                if cls._embedder is None:
+                    cls._embedder = FastEmbedEmbedder()
 
         return cls._embedder
 

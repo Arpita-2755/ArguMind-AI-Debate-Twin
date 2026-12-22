@@ -42,6 +42,7 @@ MAX_ROUNDS = 5
 DEFAULT_ROUNDS = 3
 MAX_ARGUMENT_CHARS = 3000
 MAX_TOPIC_CHARS = 200
+MAX_DEBATES_PER_DAY = int(os.getenv("MAX_DEBATES_PER_DAY", "20"))
 
 # Background worker threads running debate jobs.
 DEBATE_WORKERS = int(os.getenv("DEBATE_WORKERS", "2"))
