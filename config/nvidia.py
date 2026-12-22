@@ -6,7 +6,8 @@ load_dotenv()
 
 NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY")
 
-NVIDIA_MODEL = "openai/gpt-oss-20b"
+# openai/gpt-oss-20b was retired on 18 Nov 2026 (410 Gone).
+NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
 
 NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
 
