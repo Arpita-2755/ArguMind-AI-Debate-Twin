@@ -20,7 +20,10 @@ class JudgeAgent(BaseAgent):
             turns=state.debate_history
         )
 
-        result = JudgeService.evaluate(transcript)
+        result = JudgeService.evaluate(
+            transcript,
+            state.metadata.get("fact_checks")
+        )
 
         state.judge_result = result
 

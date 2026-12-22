@@ -6,6 +6,7 @@ from agents.reasoning_analyzer import ReasoningAnalyzerAgent
 from agents.memory_agent import MemoryAgent
 from agents.memory_update_agent import MemoryUpdateAgent
 from agents.evidence_agent import EvidenceAgent
+from agents.fact_check_agent import FactCheckAgent
 
 
 moderator = ModeratorAgent()
@@ -16,6 +17,7 @@ reasoning_analyzer = ReasoningAnalyzerAgent()
 memory = MemoryAgent()
 memory_update = MemoryUpdateAgent()
 evidence = EvidenceAgent()
+fact_check = FactCheckAgent()
 
 
 def moderator_node(state):
@@ -56,3 +58,9 @@ def memory_update_node(state):
 def evidence_node(state):
     print("Evidence node reached")
     return evidence.run(state)
+
+
+
+def fact_check_node(state):
+    print("Fact check node reached")
+    return fact_check.run(state)

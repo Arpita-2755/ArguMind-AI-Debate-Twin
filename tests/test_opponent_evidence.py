@@ -75,6 +75,10 @@ def new_state(collection, **metadata):
     state.metadata["evidence_collection"] = collection
     # Calibrated for the fake embedder; bge uses RAG_MIN_SCORE.
     state.metadata["evidence_min_score"] = 0.2
+    # This test covers the evidence rules without tools;
+    # tools are tested in test_fact_check_and_tools.
+    state.metadata["opponent_tools_enabled"] = False
+    state.metadata["fact_check_enabled"] = False
     state.metadata.update(metadata)
 
     return state

@@ -52,3 +52,4 @@ psycopg2-binary
 numpy==2.2.6
 fastembed==0.9.1
 pypdf==7.4.2
+ddgs==9.16.1

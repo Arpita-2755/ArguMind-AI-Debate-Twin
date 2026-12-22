@@ -9,7 +9,8 @@ from graph.nodes import (
     reasoning_analyzer_node,
     memory_node,
     memory_update_node,
-    evidence_node
+    evidence_node,
+    fact_check_node
 )
 
 
@@ -167,5 +168,25 @@ evidence_builder.add_edge(
 )
 
 evidence_graph = evidence_builder.compile()
+
+# ==========================================
+# FACT CHECK GRAPH (after the user's turn)
+# ==========================================
+
+fact_check_builder = StateGraph(DebateState)
+
+fact_check_builder.add_node(
+    "fact_check",
+    fact_check_node
+)
+
+fact_check_builder.set_entry_point("fact_check")
+
+fact_check_builder.add_edge(
+    "fact_check",
+    END
+)
+
+fact_check_graph = fact_check_builder.compile()
 
 print("Graphs compiled.")

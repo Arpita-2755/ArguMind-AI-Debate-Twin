@@ -111,6 +111,50 @@ EVIDENCE_RULES = """- Your only sources are the RETRIEVED EVIDENCE excerpts abov
 """
 
 
+TOOL_RULES = """- Your sources are the RETRIEVED EVIDENCE excerpts (if any), the
+  fact check above (if any), and the results of tools you call.
+- Use a tool only when one specific fact would decide a point, for
+  example a number the user stated. You may also answer without tools.
+- Never state specific numbers, percentages, dates, survey results
+  or named studies unless they appear in those sources or the user
+  stated them first.
+- Cite evidence excerpts as [E1], [E2] and tool results as
+  (Source: site or article name).
+- Never cite a source you did not see, and never claim a source says
+  something it does not say.
+"""
+
+
+def build_fact_check_section(fact_check) -> str:
+
+    if fact_check is None or not fact_check.checks:
+        return ""
+
+    lines = ""
+
+    for check in fact_check.checks:
+
+        sources = f" Sources: {', '.join(check.sources)}." if check.sources else ""
+
+        lines += (
+            f"\n- Claim: {check.claim}\n"
+            f"  Verdict: {check.verdict.value.upper()}. "
+            f"{check.explanation}{sources}\n"
+        )
+
+    return f"""
+FACT CHECK OF THE USER'S CURRENT ARGUMENT:
+{lines}
+HOW TO USE THE FACT CHECK:
+
+- If a claim is CONTRADICTED or MISLEADING and it matters to the
+  user's argument, challenge it and name the source.
+- Do not treat UNVERIFIED claims as false; at most ask for support.
+- Concede SUPPORTED claims and attack the reasoning built on them.
+- Never mention a fact-checker; present corrections as your own.
+"""
+
+
 def build_evidence_section(evidence) -> str:
 
     if not evidence:
@@ -144,7 +188,9 @@ def build_opponent_prompt(
     user_argument: str,
     debate_history=None,
     memory_context: str | None = None,
-    evidence=None
+    evidence=None,
+    fact_check=None,
+    tools_enabled: bool = False
 ):
 
     if debate_history is None:
@@ -154,7 +200,14 @@ def build_opponent_prompt(
 
     evidence_section = build_evidence_section(evidence)
 
-    evidence_rules = EVIDENCE_RULES if evidence else NO_EVIDENCE_RULES
+    fact_check_section = build_fact_check_section(fact_check)
+
+    if tools_enabled:
+        evidence_rules = TOOL_RULES
+    elif evidence:
+        evidence_rules = EVIDENCE_RULES
+    else:
+        evidence_rules = NO_EVIDENCE_RULES
 
     round_number = len(debate_history) + 1
     total_rounds = plan.rounds
@@ -209,6 +262,7 @@ CURRENT ROUND:
 {round_role}
 {memory_section}
 {evidence_section}
+{fact_check_section}
 {previous_debate}
 
 CURRENT USER ARGUMENT:

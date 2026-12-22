@@ -5,6 +5,7 @@ from schemas.debate_plan import DebatePlan
 from schemas.debate_turn import DebateTurn
 from schemas.judge_result import JudgeResult
 from schemas.evidence import Evidence
+from schemas.tool_calling import ToolResult
 # -------------------------------
 # Individual Debate Message
 # -------------------------------
@@ -12,13 +13,6 @@ from schemas.evidence import Evidence
 class DebateMessage:
     speaker: str          # "user" or "ai"
     content: str
-# -------------------------------
-# Tool Output
-# -------------------------------
-@dataclass
-class ToolOutput:
-    tool_name: str
-    result: str
 # -------------------------------
 # Debate Evaluation
 # -------------------------------
@@ -48,7 +42,7 @@ class DebateState:
     current_phase: DebatePhase
     debate_history: list[DebateTurn] = field(default_factory=list)
     retrieved_evidence: List[Evidence] = field(default_factory=list)
-    tool_outputs: List[ToolOutput] = field(default_factory=list)
+    tool_outputs: List[ToolResult] = field(default_factory=list)
     debate_score: DebateScore = field(default_factory=DebateScore)
     profile: UserProfile = field(default_factory=UserProfile)
     metadata: Dict = field(default_factory=dict)

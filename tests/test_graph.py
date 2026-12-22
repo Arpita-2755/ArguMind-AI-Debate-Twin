@@ -1,6 +1,6 @@
 import os
 
-from graph.builder import (memory_graph, evidence_graph, moderator_graph, opponent_graph, judge_graph, reflection_graph, reasoning_analyzer_graph, memory_update_graph)
+from graph.builder import (memory_graph, evidence_graph, fact_check_graph, moderator_graph, opponent_graph, judge_graph, reflection_graph, reasoning_analyzer_graph, memory_update_graph)
 from graph.state import DebateState
 from graph.enums import DebatePhase
 from services.debate_service import DebateService
@@ -91,6 +91,25 @@ while True:
         state,
         user_argument
     )
+
+
+    # --------------------------------------
+    # FACT CHECK of the user's claims (tools)
+    # --------------------------------------
+
+    result = fact_check_graph.invoke(state)
+
+    state = DebateState(**result)
+
+    report = state.metadata.get("fact_checks", {}).get(state.current_round)
+
+    if report and report.checks:
+
+        print("\n========== FACT CHECK ==========\n")
+
+        for check in report.checks:
+            print(f"- {check.verdict.value.upper()}: {check.claim}")
+            print(f"  {check.explanation}")
 
 
     # --------------------------------------
@@ -208,6 +227,18 @@ print(
 # ==========================================
 # FULL TRANSCRIPT
 # ==========================================
+
+print(
+    "\n========== TOOLS USED ==========\n"
+)
+
+for output in state.tool_outputs:
+
+    print(
+        f"Round {output.round_number} {output.agent}: "
+        f"{output.tool_name}({output.arguments}) "
+        f"{'ok' if output.ok else 'failed'} in {output.duration_ms} ms"
+    )
 
 print(
     "\n========== FULL TRANSCRIPT ==========\n"

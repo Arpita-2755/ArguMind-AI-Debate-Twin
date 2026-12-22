@@ -60,3 +60,15 @@ jobs:
           DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/argumind
         run: |
           python -m tests.test_opponent_evidence
+
+      - name: Run tool calling tests (fake providers and search)
+        env:
+          DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/argumind
+        run: |
+          python -m tests.test_tool_calling
+
+      - name: Run fact-check and opponent tools tests (fake LLM and embedder)
+        env:
+          DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/argumind
+        run: |
+          python -m tests.test_fact_check_and_tools
