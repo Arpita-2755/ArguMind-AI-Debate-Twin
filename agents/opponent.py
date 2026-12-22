@@ -18,11 +18,15 @@ class OpponentAgent(BaseAgent):
         # Filled once by the memory graph before the debate starts.
         memory_context = state.metadata.get("memory_context")
 
+        # Filled by the evidence graph just before this turn.
+        evidence = state.retrieved_evidence
+
         argument = OpponentService.generate_response(
             state.debate_plan,
             current_turn.user_argument,
             previous_history,
-            memory_context
+            memory_context,
+            evidence
         )
 
         state = DebateService.complete_turn(

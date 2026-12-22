@@ -9,3 +9,8 @@ chroma_db/
 *.sqlite3
 *.zip
 ArguMind_Handoff_Note.pdf
+
+# RAG
+.cache/
+data/sources/*
+!data/sources/README.md

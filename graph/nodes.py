@@ -5,6 +5,7 @@ from agents.reflection import ReflectionAgent
 from agents.reasoning_analyzer import ReasoningAnalyzerAgent
 from agents.memory_agent import MemoryAgent
 from agents.memory_update_agent import MemoryUpdateAgent
+from agents.evidence_agent import EvidenceAgent
 
 
 moderator = ModeratorAgent()
@@ -14,6 +15,7 @@ reflection = ReflectionAgent()
 reasoning_analyzer = ReasoningAnalyzerAgent()
 memory = MemoryAgent()
 memory_update = MemoryUpdateAgent()
+evidence = EvidenceAgent()
 
 
 def moderator_node(state):
@@ -49,3 +51,8 @@ def memory_node(state):
 def memory_update_node(state):
     print("Memory update node reached")
     return memory_update.run(state)
+
+
+def evidence_node(state):
+    print("Evidence node reached")
+    return evidence.run(state)

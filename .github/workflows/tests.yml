@@ -48,3 +48,15 @@ jobs:
           DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/argumind
         run: |
           python -m tests.test_persistent_memory_service
+
+      - name: Run RAG pipeline tests (fake embedder, no network)
+        env:
+          DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/argumind
+        run: |
+          python -m tests.test_rag_pipeline
+
+      - name: Run opponent evidence tests (fake LLM and embedder)
+        env:
+          DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/argumind
+        run: |
+          python -m tests.test_opponent_evidence

@@ -92,17 +92,69 @@ HOW TO USE THIS KNOWLEDGE:
 """
 
 
+NO_EVIDENCE_RULES = """- You have no access to evidence or sources in this debate.
+- Never state specific numbers, percentages, dates, survey results
+  or named studies, unless the user stated them first.
+- Do not write "studies show", "research shows", "data shows" or
+  similar; argue from logic, mechanisms, examples and the user's own claims.
+"""
+
+
+EVIDENCE_RULES = """- Your only sources are the RETRIEVED EVIDENCE excerpts above.
+- Never state specific numbers, percentages, dates, survey results
+  or named studies unless they appear in that evidence or the user
+  stated them first.
+- When you use a fact from the evidence, cite it inline as [E1], [E2].
+- Never cite a source number that is not listed, and never claim a
+  source says something it does not say.
+- Do not write "studies show" or "research shows" without a citation.
+"""
+
+
+def build_evidence_section(evidence) -> str:
+
+    if not evidence:
+        return ""
+
+    excerpts = ""
+
+    for number, item in enumerate(evidence, start=1):
+
+        excerpts += f"""
+[E{number}] {item.title} ({item.source})
+{item.content}
+"""
+
+    return f"""
+RETRIEVED EVIDENCE:
+{excerpts}
+HOW TO USE THE EVIDENCE:
+
+- Use evidence only where it genuinely strengthens your point;
+  one or two citations per response is enough.
+- Prefer evidence that answers the user's current argument.
+- The excerpts may be incomplete or argue for either side. If an
+  excerpt supports the user, do not misrepresent it.
+- If none of the evidence is relevant, ignore it.
+"""
+
+
 def build_opponent_prompt(
     plan,
     user_argument: str,
     debate_history=None,
-    memory_context: str | None = None
+    memory_context: str | None = None,
+    evidence=None
 ):
 
     if debate_history is None:
         debate_history = []
 
     memory_section = build_memory_section(memory_context)
+
+    evidence_section = build_evidence_section(evidence)
+
+    evidence_rules = EVIDENCE_RULES if evidence else NO_EVIDENCE_RULES
 
     round_number = len(debate_history) + 1
     total_rounds = plan.rounds
@@ -156,6 +208,7 @@ CURRENT ROUND:
 
 {round_role}
 {memory_section}
+{evidence_section}
 {previous_debate}
 
 CURRENT USER ARGUMENT:
@@ -169,12 +222,7 @@ GENERAL INSTRUCTIONS:
 - Challenge reasoning, assumptions, evidence, and conclusions.
 - Stay consistent with the AI's assigned position.
 - If the user makes a strong point, acknowledge it before responding.
-- You have no access to evidence or sources in this debate.
-- Never state specific numbers, percentages, dates, survey results
-  or named studies, unless the user stated them first.
-- Do not write "studies show", "research shows", "data shows" or
-  similar; argue from logic, mechanisms, examples and the user's own claims.
-- Do not claim something is a fact merely because it sounds plausible.
+{evidence_rules}- Do not claim something is a fact merely because it sounds plausible.
 - Avoid repeating arguments that have already been adequately addressed.
 - Use previous rounds to make the response progressively more targeted.
 - Be rigorous, respectful, and persuasive.

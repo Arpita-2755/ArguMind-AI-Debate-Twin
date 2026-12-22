@@ -4,6 +4,7 @@ from graph.enums import DebatePhase
 from schemas.debate_plan import DebatePlan
 from schemas.debate_turn import DebateTurn
 from schemas.judge_result import JudgeResult
+from schemas.evidence import Evidence
 # -------------------------------
 # Individual Debate Message
 # -------------------------------
@@ -11,14 +12,6 @@ from schemas.judge_result import JudgeResult
 class DebateMessage:
     speaker: str          # "user" or "ai"
     content: str
-# -------------------------------
-# Evidence Retrieved via RAG
-# -------------------------------
-@dataclass
-class Evidence:
-    source: str
-    content: str
-    relevance_score: float
 # -------------------------------
 # Tool Output
 # -------------------------------

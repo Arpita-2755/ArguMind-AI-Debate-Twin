@@ -8,7 +8,8 @@ from graph.nodes import (
     reflection_node,
     reasoning_analyzer_node,
     memory_node,
-    memory_update_node
+    memory_update_node,
+    evidence_node
 )
 
 
@@ -146,5 +147,25 @@ memory_update_builder.add_edge(
 )
 
 memory_update_graph = memory_update_builder.compile()
+
+# ==========================================
+# EVIDENCE GRAPH (before each Opponent turn)
+# ==========================================
+
+evidence_builder = StateGraph(DebateState)
+
+evidence_builder.add_node(
+    "evidence",
+    evidence_node
+)
+
+evidence_builder.set_entry_point("evidence")
+
+evidence_builder.add_edge(
+    "evidence",
+    END
+)
+
+evidence_graph = evidence_builder.compile()
 
 print("Graphs compiled.")

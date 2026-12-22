@@ -1,6 +1,6 @@
 import os
 
-from graph.builder import (memory_graph, moderator_graph, opponent_graph, judge_graph, reflection_graph, reasoning_analyzer_graph, memory_update_graph)
+from graph.builder import (memory_graph, evidence_graph, moderator_graph, opponent_graph, judge_graph, reflection_graph, reasoning_analyzer_graph, memory_update_graph)
 from graph.state import DebateState
 from graph.enums import DebatePhase
 from services.debate_service import DebateService
@@ -91,6 +91,25 @@ while True:
         state,
         user_argument
     )
+
+
+    # --------------------------------------
+    # EVIDENCE (RAG) for this turn
+    # --------------------------------------
+
+    result = evidence_graph.invoke(state)
+
+    state = DebateState(**result)
+
+    if state.retrieved_evidence:
+
+        print("\n========== EVIDENCE ==========\n")
+
+        for number, item in enumerate(state.retrieved_evidence, start=1):
+            print(
+                f"[E{number}] {item.title} "
+                f"({item.relevance_score:.2f}) {item.source}"
+            )
 
 
     # --------------------------------------

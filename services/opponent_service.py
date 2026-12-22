@@ -9,14 +9,16 @@ class OpponentService:
         plan,
         user_argument,
         debate_history,
-        memory_context=None
+        memory_context=None,
+        evidence=None
     ):
 
         prompt = build_opponent_prompt(
             plan,
             user_argument,
             debate_history,
-            memory_context
+            memory_context,
+            evidence
         )
 
         return LLMService.generate(prompt)
