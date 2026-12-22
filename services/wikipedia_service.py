@@ -124,6 +124,36 @@ class WikipediaService:
         )
 
     @classmethod
+    def fetch_summary(cls, title: str) -> SourceDocument | None:
+        """Only the article's introduction (for the lookup tool)."""
+
+        data = cls._get({
+            "action": "query",
+            "prop": "extracts",
+            "exintro": 1,
+            "explaintext": 1,
+            "redirects": 1,
+            "titles": title,
+        })
+
+        pages = data.get("query", {}).get("pages", [])
+
+        if not pages or pages[0].get("missing"):
+            return None
+
+        text = (pages[0].get("extract") or "").strip()
+
+        if not text:
+            return None
+
+        return SourceDocument(
+            source=cls._page_url(pages[0]["title"]),
+            title=pages[0]["title"],
+            source_type=SourceType.WIKIPEDIA,
+            text=text,
+        )
+
+    @classmethod
     def fetch_for_topic(cls, topic: str) -> list[SourceDocument]:
 
         documents = []

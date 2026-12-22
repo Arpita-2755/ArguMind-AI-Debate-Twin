@@ -11,6 +11,8 @@ from config.nvidia import (
 )
 
 from services.providers.base import BaseLLMProvider
+from services.providers.openai_tools import openai_generate_with_tools
+from schemas.tool_calling import ChatMessage, ToolResponse, ToolSpec
 from services.providers.structured_output import (
     build_structured_prompt,
     parse_structured,
@@ -129,6 +131,33 @@ class NVIDIAProvider(BaseLLMProvider):
 
             raise translated_error from error
 
+    def generate_with_tools(
+        self,
+        messages: list[ChatMessage],
+        tools: list[ToolSpec],
+    ) -> ToolResponse:
+
+        try:
+
+            return openai_generate_with_tools(
+                self.client,
+                NVIDIA_MODEL,
+                messages,
+                tools,
+                max_tokens=4096
+            )
+
+        except Exception as error:
+
+            translated_error = self._translate_error(
+                error
+            )
+
+            if translated_error is error:
+                raise
+
+            raise translated_error from error
+
     @staticmethod
     def _translate_error(error: Exception) -> Exception:
 
@@ -151,6 +180,16 @@ class NVIDIAProvider(BaseLLMProvider):
         if isinstance(error, APIStatusError):
 
             status_code = error.status_code
+
+            # The model produced a malformed tool call; another
+            # provider may do better.
+            if status_code == 400 and (
+                "tool_use_failed" in str(error)
+                or "output_parse_failed" in str(error)
+            ):
+                return LLMResponseError(
+                    "NVIDIA produced an invalid tool call or unparseable output."
+                )
 
             if status_code == 402:
                 return LLMAccessError(

@@ -6,6 +6,11 @@ from pydantic import BaseModel
 
 from config.groq import GROQ_API_KEY, GROQ_MODEL
 from services.providers.base import BaseLLMProvider
+from services.providers.openai_tools import (
+    openai_generate_with_tools,
+    recover_failed_tool_call,
+)
+from schemas.tool_calling import ChatMessage, ToolResponse, ToolSpec
 from groq import (
     APIConnectionError,
     APIStatusError,
@@ -20,6 +25,7 @@ from services.llm_errors import (
     LLMModelError,
     LLMConnectionError,
     LLMServerError,
+    LLMResponseError,
 )
 
 class GroqProvider(BaseLLMProvider):
@@ -129,6 +135,38 @@ class GroqProvider(BaseLLMProvider):
 
         return schema.model_validate(data)
 
+    def generate_with_tools(
+        self,
+        messages: list[ChatMessage],
+        tools: list[ToolSpec],
+    ) -> ToolResponse:
+
+        try:
+
+            return openai_generate_with_tools(
+                self.client,
+                GROQ_MODEL,
+                messages,
+                tools
+            )
+
+        except Exception as error:
+
+            recovered = recover_failed_tool_call(error)
+
+            if recovered is not None:
+                print("[Groq] Recovered a rejected tool call.")
+                return recovered
+
+            translated_error = self._translate_error(
+                error
+            )
+
+            if translated_error is error:
+                raise
+
+            raise translated_error from error
+
     @staticmethod
     def _translate_error(error: Exception) -> Exception:
 
@@ -150,6 +188,16 @@ class GroqProvider(BaseLLMProvider):
         if isinstance(error, APIStatusError):
 
             status_code = error.status_code
+
+            # The model produced a malformed tool call; another
+            # provider may do better.
+            if status_code == 400 and (
+                "tool_use_failed" in str(error)
+                or "output_parse_failed" in str(error)
+            ):
+                return LLMResponseError(
+                    "Groq produced an invalid tool call or unparseable output."
+                )
 
             if status_code == 402:
                 return LLMAccessError(

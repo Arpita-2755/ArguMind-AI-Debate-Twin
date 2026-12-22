@@ -83,3 +83,15 @@ class LLMService:
             prompt,
             schema
         )
+
+    @classmethod
+    def generate_with_tools(
+        cls,
+        messages,
+        tools
+    ):
+
+        return cls._get_router().generate_with_tools(
+            messages,
+            tools
+        )
