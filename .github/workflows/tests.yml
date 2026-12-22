@@ -37,11 +37,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Create database tables
+      - name: Run database migrations
         env:
           DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/argumind
         run: |
-          python -m db.create_tables
+          alembic upgrade head
 
       - name: Run persistent memory integration test
         env:
@@ -72,3 +72,9 @@ jobs:
           DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/argumind
         run: |
           python -m tests.test_fact_check_and_tools
+
+      - name: Run API auth tests
+        env:
+          DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/argumind
+        run: |
+          python -m tests.test_api_auth
