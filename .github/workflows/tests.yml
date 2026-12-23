@@ -126,7 +126,10 @@ jobs:
         run: docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build --wait --wait-timeout 300
 
       - name: Image sizes
-        run: docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep -i argumind
+        run: |
+          docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep -i argumind | while read -r line; do
+            echo "::notice title=Image size::$line"
+          done
 
       - name: Baked embedding model loads offline as the app user
         run: |
@@ -134,8 +137,8 @@ jobs:
           import resource
           from services.embedding_service import FastEmbedEmbedder
           vector = FastEmbedEmbedder().embed_query('does the baked model load?')
-          print('user ok, vector dims:', vector.shape[0])
-          print('peak RSS MB (model load):', resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)
+          peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
+          print(f'::notice title=Embedding model::loaded offline as app user, {vector.shape[0]} dims, peak RSS {peak} MB')
           "
 
       - name: Smoke test through nginx
@@ -144,7 +147,10 @@ jobs:
           python scripts/smoke_test.py http://localhost:8080
 
       - name: Memory use after a debate (free tier is 512 MB)
-        run: docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
+        run: |
+          docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' | while read -r line; do
+            echo "::notice title=Container memory::$line"
+          done
 
       - name: Logs on failure
         if: failure()

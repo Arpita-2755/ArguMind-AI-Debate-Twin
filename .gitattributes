@@ -1,0 +1,6 @@
+# Files read inside Linux containers keep LF endings on every OS.
+Dockerfile text eol=lf
+*.sh text eol=lf
+*.conf text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

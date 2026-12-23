@@ -136,3 +136,10 @@ cd frontend && npm install && npm run dev   # http://localhost:5173
 
 `python -m scripts.dev_fake_api` runs the real API with a scripted AI, so the UI can be
 developed without LLM quota or network access.
+
+## Deployment
+
+Free hosting: API on Render (Docker), frontend as a Render static site, PostgreSQL on
+Neon, all described in [`render.yaml`](render.yaml). Step by step:
+[`docs/DEPLOY.md`](docs/DEPLOY.md). Locally, `docker compose up --build` runs the whole
+stack on http://localhost:8080.

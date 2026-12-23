@@ -1,0 +1,74 @@
+# Render Blueprint: the API (Docker, free web service) and the frontend
+# (free static site). PostgreSQL is on Neon (free), not Render: Render's
+# free Postgres expires after 30 days. Step-by-step: docs/DEPLOY.md.
+#
+# Values marked `sync: false` are entered in the Render dashboard when the
+# Blueprint is created; they are never stored in this file.
+
+services:
+  - type: web
+    name: argumind-api
+    runtime: docker
+    plan: free
+    # Match the Neon database's region (Singapore = aws-ap-southeast-1).
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    # No database call, so health checks don't keep Neon awake.
+    healthCheckPath: /health/live
+    # Deploy only after GitHub Actions passes on the commit.
+    autoDeployTrigger: checksPass
+    buildFilter:
+      ignoredPaths:
+        - frontend/**
+        - docs/**
+        - "**/*.md"
+    envVars:
+      - key: DATABASE_URL
+        sync: false # Neon connection string (direct, with ?sslmode=require)
+      - key: GROQ_API_KEY
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true # random 256-bit value, never in git
+      - key: CORS_ORIGINS
+        sync: false # the static site's URL, e.g. https://argumind-web.onrender.com
+      - key: MAX_DEBATES_PER_DAY
+        value: "10"
+      - key: DEBATE_WORKERS
+        value: "2"
+      - key: EMBEDDING_THREADS
+        value: "1"
+      - key: LOG_LEVEL
+        value: INFO
+
+  - type: web
+    name: argumind-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: VITE_API_URL
+        sync: false # the API's URL, e.g. https://argumind-api.onrender.com
+    routes:
+      # Single-page app: every path renders index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
