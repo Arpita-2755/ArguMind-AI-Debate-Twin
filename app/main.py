@@ -11,10 +11,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+from app.observability import RequestLogMiddleware, configure_logging
 from app.routers import auth, debates, profile
 from app.settings import API_PREFIX, CORS_ORIGINS, JWT_SECRET_IS_EPHEMERAL
 from db.database import engine
 from db.repositories.debate_repository import DebateRepository
+
+
+configure_logging()
 
 
 @asynccontextmanager
@@ -53,11 +57,23 @@ def create_app() -> FastAPI:
         allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["X-Request-ID"],
     )
+
+    app.add_middleware(RequestLogMiddleware)
 
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(debates.router, prefix=API_PREFIX)
     app.include_router(profile.router, prefix=API_PREFIX)
+
+    @app.get("/health/live", tags=["health"])
+    def live() -> dict:
+        """
+        Process is up. No database call, so frequent platform health
+        checks don't keep a scale-to-zero database (Neon) awake.
+        """
+
+        return {"status": "ok"}
 
     @app.get("/health", tags=["health"])
     def health() -> dict:

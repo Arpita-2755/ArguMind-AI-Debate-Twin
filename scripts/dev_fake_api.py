@@ -195,8 +195,12 @@ def main():
 
     from app.main import app
 
-    print("ArguMind API with a SCRIPTED AI on http://127.0.0.1:8000 (docs at /docs)")
-    uvicorn.run(app, host="127.0.0.1", port=int(os.getenv("PORT", "8000")))
+    # HOST=0.0.0.0 inside a container (docker-compose.ci.yml).
+    host = os.getenv("HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", "8000"))
+
+    print(f"ArguMind API with a SCRIPTED AI on http://{host}:{port} (docs at /docs)")
+    uvicorn.run(app, host=host, port=port)
 
 
 if __name__ == "__main__":

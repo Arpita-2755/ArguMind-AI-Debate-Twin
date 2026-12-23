@@ -1,0 +1,41 @@
+# Full stack locally:  docker compose up --build   ->  http://localhost:8080
+# LLM keys come from .env (GROQ_API_KEY, NVIDIA_API_KEY, GOOGLE_API_KEY).
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: argumind
+      POSTGRES_PASSWORD: argumind
+      POSTGRES_DB: argumind
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U argumind -d argumind"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg2://argumind:argumind@db:5432/argumind
+      # Local only. Set a real secret anywhere shared.
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-compose-secret-change-me-0123456789abcdef}
+      CORS_ORIGINS: http://localhost:8080
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:

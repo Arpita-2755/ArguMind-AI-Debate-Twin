@@ -25,6 +25,11 @@ EMBEDDING_MODEL = os.getenv(
     "BAAI/bge-small-en-v1.5",
 )
 
+# Memory caps for small hosts (512 MB): ONNX threads and batch size.
+# Unset threads = onnxruntime's default (all cores), fine locally.
+EMBEDDING_THREADS = int(os.getenv("EMBEDDING_THREADS", "0")) or None
+EMBEDDING_BATCH_SIZE = int(os.getenv("EMBEDDING_BATCH_SIZE", "32"))
+
 # Kept inside the project (gitignored) so the ~70 MB model
 # is not re-downloaded whenever the OS clears its temp folder.
 EMBEDDING_CACHE_DIR = os.getenv(

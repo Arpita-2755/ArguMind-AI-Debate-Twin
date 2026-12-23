@@ -114,3 +114,38 @@ jobs:
 
       - name: Type-check and build
         run: npm run build
+
+  docker-smoke:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and start the stack (scripted AI)
+        run: docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build --wait --wait-timeout 300
+
+      - name: Image sizes
+        run: docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep -i argumind
+
+      - name: Baked embedding model loads offline as the app user
+        run: |
+          docker compose exec -T -e HF_HUB_OFFLINE=1 api python -c "
+          import resource
+          from services.embedding_service import FastEmbedEmbedder
+          vector = FastEmbedEmbedder().embed_query('does the baked model load?')
+          print('user ok, vector dims:', vector.shape[0])
+          print('peak RSS MB (model load):', resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)
+          "
+
+      - name: Smoke test through nginx
+        run: |
+          pip install httpx
+          python scripts/smoke_test.py http://localhost:8080
+
+      - name: Memory use after a debate (free tier is 512 MB)
+        run: docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.ci.yml logs --tail 200

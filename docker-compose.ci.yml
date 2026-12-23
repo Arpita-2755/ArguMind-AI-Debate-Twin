@@ -1,0 +1,9 @@
+# CI smoke test: the same stack, with the scripted AI (no keys, no network
+# calls to LLMs or search) so a whole debate can run on every push.
+#   docker compose -f docker-compose.yml -f docker-compose.ci.yml up -d --build --wait
+services:
+  api:
+    environment:
+      HOST: 0.0.0.0
+      FAKE_LLM_DELAY: "0.2"
+    command: ["sh", "-c", "alembic upgrade head && exec python -m scripts.dev_fake_api"]

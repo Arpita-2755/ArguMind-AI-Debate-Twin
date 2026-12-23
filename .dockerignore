@@ -1,0 +1,18 @@
+# Never in the image
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+.git/
+.github/
+.cache/
+**/__pycache__/
+**/*.pyc
+*.zip
+ArguMind_Handoff_Note.pdf
+
+# Built and deployed separately
+frontend/
+data/sources/*
+!data/sources/README.md

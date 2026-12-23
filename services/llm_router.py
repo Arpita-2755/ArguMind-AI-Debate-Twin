@@ -1,3 +1,5 @@
+import logging
+import time
 from typing import Callable, Type, TypeVar
 
 from pydantic import BaseModel
@@ -17,6 +19,8 @@ from services.llm_errors import (
 
 
 T = TypeVar("T")
+
+llm_log = logging.getLogger("argumind.llm")
 
 
 class LLMRouter:
@@ -50,6 +54,15 @@ class LLMRouter:
         for provider in self.providers:
 
             provider_name = type(provider).__name__
+            started = time.perf_counter()
+
+            def log(outcome: str) -> None:
+                llm_log.info(
+                    "provider=%s outcome=%s duration_ms=%.0f",
+                    provider_name,
+                    outcome,
+                    (time.perf_counter() - started) * 1000,
+                )
 
             try:
 
@@ -59,6 +72,8 @@ class LLMRouter:
 
                 response = call(provider)
 
+                log("ok")
+
                 print(
                     f"[LLM Router] {provider_name} succeeded."
                 )
@@ -66,6 +81,8 @@ class LLMRouter:
                 return response
 
             except self.FALLBACK_ERRORS as error:
+
+                log(type(error).__name__)
 
                 print(
                     f"[LLM Router] {provider_name} "
@@ -79,6 +96,8 @@ class LLMRouter:
                 continue
 
             except LLMAuthenticationError:
+
+                log("LLMAuthenticationError")
 
                 print(
                     f"[LLM Router] {provider_name} "

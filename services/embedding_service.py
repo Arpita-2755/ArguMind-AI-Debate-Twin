@@ -3,7 +3,12 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
-from config.rag import EMBEDDING_CACHE_DIR, EMBEDDING_MODEL
+from config.rag import (
+    EMBEDDING_BATCH_SIZE,
+    EMBEDDING_CACHE_DIR,
+    EMBEDDING_MODEL,
+    EMBEDDING_THREADS,
+)
 
 
 class BaseEmbedder(ABC):
@@ -28,6 +33,7 @@ class FastEmbedEmbedder(BaseEmbedder):
         self._model = TextEmbedding(
             model_name=model_name,
             cache_dir=EMBEDDING_CACHE_DIR,
+            threads=EMBEDDING_THREADS,
         )
 
     @staticmethod
@@ -43,7 +49,10 @@ class FastEmbedEmbedder(BaseEmbedder):
         if not texts:
             return np.zeros((0, 0), dtype=np.float32)
 
-        matrix = np.array(list(self._model.embed(texts)), dtype=np.float32)
+        matrix = np.array(
+            list(self._model.embed(texts, batch_size=EMBEDDING_BATCH_SIZE)),
+            dtype=np.float32,
+        )
 
         return self._normalise(matrix)
 
